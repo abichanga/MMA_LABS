@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Audio Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="player">
+    <h2> Audio Player</h2>
+
+    <input type="file" id="audioFile" accept="audio/*">
+    <p id="fileName">No file loaded</p>
+
+    <!-- Controls row -->
+    <div class="controls">
+      <button id="skipBackBtn"> -10s</button>
+      <button id="playBtn">Play</button>
+      <button id="skipFwdBtn">+10s </button>
+    </div>
+
+    <!-- Volume -->
+    <div class="volume-section">
+      <label>Volume:</label>
+      <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="1">
+      <span id="volumeLabel">100%</span>
+    </div>
+
+    <!-- Time -->
+    <div class="time-display">
+      <span id="currentTime">0:00</span> / <span id="duration">0:00</span>
+    </div>
+
+    <!-- Speed -->
+    <div class="speed-section">
+      <span>Speed:</span>
+      <button class="speed-btn" data-speed="0.5">0.5×</button>
+      <button class="speed-btn" data-speed="1">1×</button>
+      <button class="speed-btn" data-speed="1.5">1.5×</button>
+      <button class="speed-btn" data-speed="2">2×</button>
+    </div>
+  </div>
+
+  <script>
+   
+    const audioFile = document.getElementById('audioFile');
+    const fileName = document.getElementById('fileName');
+
+    //creating an audio object
+    const audio = new Audio();
+
+    //Listener for when the user picks a file 
+    audioFile.addEventListener('change', function(e) {
+
+      // Get the first file the user selected
+      const file = e.target.files[0];
+
+      // If they cancelled the picker, stop here
+      if (!file) return;
+
+  
+      const url = URL.createObjectURL(file);
+
+      audio.src = url;
+
+      audio.load();
+
+      fileName.textContent = 'Loaded: ' + file.name;
+    });
+  </script>
+
+  <script> 
+    //play and pause
+
+    // Grab the button element
+    const playBtn = document.getElementById('playBtn');
+
+    let isPlaying = false;
+
+    // When the button is clicked, toggle between play and pause
+    playBtn.addEventListener('click', function() {
+
+    if (!audio.src) return;
+
+    if (isPlaying) {
+
+        audio.pause();
+        isPlaying = false;
+        playBtn.textContent = 'Play';
+    } else {
+        //resumes playback from wherever the audio left off
+        audio.play();
+        isPlaying = true;
+        playBtn.textContent = 'Pause';
+    }
+    });
+
+
+    // When the track finishes, reset the button back to "Play"
+    audio.addEventListener('ended', function() {
+    isPlaying = false;
+    playBtn.textContent = 'Play';
+    });
+
+  </script>
+
+  <script>
+    //volume control
+
+    // Grab the slider and the percentage label
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeLabel = document.getElementById('volumeLabel');
+
+    // Listen for when the user drags the slider
+    volumeSlider.addEventListener('input', function() {
+
+    audio.volume = this.value;
+
+    // Convert to a percentage 
+    volumeLabel.textContent = Math.round(this.value * 100) + '%';
+    });
+  </script>
+
+  <script>
+    //time display
+
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationEl = document.getElementById('duration');
+
+    //function to convert seconds into m:ss format
+    function formatTime(seconds) {
+    
+    if (isNaN(seconds)) return '0:00';
+
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+
+    //if seconds is less than 10, pad with a zero
+    return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    audio.addEventListener('loadedmetadata', function() {
+    durationEl.textContent = formatTime(audio.duration);
+    });
+
+
+    audio.addEventListener('timeupdate', function() {
+    currentTimeEl.textContent = formatTime(audio.currentTime);
+    });
+</script>
+
+<script>
+    //playback speed
+
+    const speedBtns = document.querySelectorAll('.speed-btn');
+
+    speedBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+
+        const speed = parseFloat(this.dataset.speed);
+
+        // 1 = normal, 0.5 = half speed, 2 = double speed
+        audio.playbackRate = speed;
+
+        //visual feedback
+        speedBtns.forEach(function(b) {
+        b.style.fontWeight = 'normal';
+        });
+        this.style.fontWeight = 'bold';
+    });
+    });
+  </script>
+
+  <script>
+    // skip forward or backward
+
+    const skipBackBtn = document.getElementById('skipBackBtn');
+    const skipFwdBtn = document.getElementById('skipFwdBtn');
+
+    // Skip backward 10 seconds
+    skipBackBtn.addEventListener('click', function() {
+    audio.currentTime = Math.max(0, audio.currentTime - 10);
+    });
+
+    // Skip forward 10 seconds
+    skipFwdBtn.addEventListener('click', function() {
+    audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+    });
+  </script>
+
+</body>
+</html>
+
